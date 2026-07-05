@@ -31,4 +31,6 @@ public interface ILearningLessonService extends IService<LearningLesson> {
     LearningLessonVO queryLessonByCourseId(Long courseId);
 
     Integer countLearningLessonByCourse(Long courseId);
+
+    LearningLesson queryByUserAndCourseId(Long userId, Long courseId);
 }

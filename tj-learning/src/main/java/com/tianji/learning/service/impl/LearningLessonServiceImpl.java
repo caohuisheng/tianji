@@ -188,5 +188,9 @@ public class LearningLessonServiceImpl extends ServiceImpl<LearningLessonMapper,
         return this.count(qw);
     }
 
-
+    @Override
+    public LearningLesson queryByUserAndCourseId(Long userId, Long courseId) {
+        return lambdaQuery().eq(LearningLesson::getUserId, userId)
+                .eq(LearningLesson::getCourseId, courseId).one();
+    }
 }
