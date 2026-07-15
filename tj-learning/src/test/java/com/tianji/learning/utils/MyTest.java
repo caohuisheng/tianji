@@ -32,5 +32,4 @@ public class MyTest {
         System.out.println("name:"+cache.getIfPresent("name"));
         System.out.println("age:"+cache.getIfPresent("age"));
     }
-
 }

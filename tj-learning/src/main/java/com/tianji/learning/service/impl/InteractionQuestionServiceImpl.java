@@ -25,10 +25,10 @@ import com.tianji.learning.domain.query.QuestionAdminPageQuery;
 import com.tianji.learning.domain.query.QuestionPageQuery;
 import com.tianji.learning.domain.vo.QuestionAdminVO;
 import com.tianji.learning.domain.vo.QuestionVO;
+import com.tianji.learning.enums.QuestionStatus;
 import com.tianji.learning.mapper.InteractionQuestionMapper;
 import com.tianji.learning.mapper.InteractionReplyMapper;
 import com.tianji.learning.service.IInteractionQuestionService;
-import com.tianji.learning.service.IInteractionReplyService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -50,7 +50,6 @@ import java.util.stream.Collectors;
 public class InteractionQuestionServiceImpl extends ServiceImpl<InteractionQuestionMapper, InteractionQuestion> implements IInteractionQuestionService {
 
     private final InteractionReplyMapper replyMapper;
-    private final IInteractionReplyService replyService;
     private final UserClient userClient;
     private final CategoryCache categoryCache;
     private final CourseClient courseClient;
@@ -205,7 +204,8 @@ public class InteractionQuestionServiceImpl extends ServiceImpl<InteractionQuest
         // 4.删除问题下的所有回答和评论
         LambdaQueryWrapper<InteractionReply> qw = new LambdaQueryWrapper<>();
         qw.eq(InteractionReply::getQuestionId, id);
-        replyService.remove(qw);
+        // replyService.remove(qw);
+        replyMapper.delete(qw);
     }
 
     @Override
@@ -323,6 +323,10 @@ public class InteractionQuestionServiceImpl extends ServiceImpl<InteractionQuest
         }
         res.setChapterName(cataMap.getOrDefault(question.getChapterId(), ""));
         res.setSectionName(cataMap.getOrDefault(question.getSectionId(), ""));
+        // 5.更新问题状态为已查看
+        lambdaUpdate().set(InteractionQuestion::getStatus, QuestionStatus.CHECKED)
+                .eq(InteractionQuestion::getId, id)
+                .update();
         return res;
     }
 }
