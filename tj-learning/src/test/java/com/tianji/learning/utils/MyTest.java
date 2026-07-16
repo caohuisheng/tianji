@@ -14,7 +14,7 @@ import java.time.Duration;
 public class MyTest {
 
     @Test
-    void testCaffiene(){
+    void testCaffeine(){
         Cache<Object, Object> cache = Caffeine.newBuilder()
                 .initialCapacity(0) // 容量限制
                 .maximumSize(0) // 最大内存限制

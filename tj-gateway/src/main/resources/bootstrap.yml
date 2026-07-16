@@ -58,6 +58,10 @@ spring:
           uri: lb://learning-service
           predicates:
             - Path=/ls/**
+        - id: rs
+          uri: lb://remark-service
+          predicates:
+            - Path=/rs/**
         - id: ps
           uri: lb://pay-service
           predicates:
