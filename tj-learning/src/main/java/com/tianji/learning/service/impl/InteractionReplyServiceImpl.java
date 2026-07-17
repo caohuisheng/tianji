@@ -2,6 +2,7 @@ package com.tianji.learning.service.impl;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.tianji.api.client.remark.RemarkClient;
 import com.tianji.api.client.user.UserClient;
 import com.tianji.api.dto.user.UserDTO;
 import com.tianji.common.domain.dto.PageDTO;
@@ -39,6 +40,7 @@ public class InteractionReplyServiceImpl extends ServiceImpl<InteractionReplyMap
 
     private final IInteractionQuestionService questionService;
     private final UserClient userClient;
+    private final RemarkClient remarkClient;
 
     @Override
     public void saveReply(ReplyDTO replyDTO) {
@@ -123,7 +125,10 @@ public class InteractionReplyServiceImpl extends ServiceImpl<InteractionReplyMap
         if (CollUtils.isNotEmpty(userList)) {
             userMap = userList.stream().collect(Collectors.toMap(UserDTO::getId, Function.identity()));
         }
-        // 3.封装数据
+        // 3.查询评论的点赞数量
+        List<Long> bizIds = records.stream().map(InteractionReply::getId).collect(Collectors.toList());
+        Set<Long> bizIdsLiked = remarkClient.isBizLiked(bizIds);
+        // 4.封装数据
         List<ReplyVO> voList = new ArrayList<>(records.size());
         for (InteractionReply record : records) {
             ReplyVO vo = BeanUtils.copyBean(record, ReplyVO.class);
@@ -141,6 +146,7 @@ public class InteractionReplyServiceImpl extends ServiceImpl<InteractionReplyMap
                     vo.setTargetUserName(user.getName());
                 }
             }
+            vo.setLiked(bizIdsLiked.contains(record.getId()));
         }
         return PageDTO.of(page, voList);
     }

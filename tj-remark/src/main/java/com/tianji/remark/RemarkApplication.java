@@ -1,6 +1,7 @@
 package com.tianji.remark;
 
 import lombok.extern.slf4j.Slf4j;
+import org.mybatis.spring.annotation.MapperScan;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.boot.builder.SpringApplicationBuilder;
@@ -12,7 +13,7 @@ import java.net.UnknownHostException;
 
 @SpringBootApplication
 @EnableScheduling
-// @MapperScan("com.tianji.remark.mapper")
+@MapperScan("com.tianji.remark.mapper")
 @Slf4j
 public class RemarkApplication {
     public static void main(String[] args) throws UnknownHostException {
