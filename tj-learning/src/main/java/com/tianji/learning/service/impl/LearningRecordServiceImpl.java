@@ -5,6 +5,8 @@ import com.tianji.api.client.course.CourseClient;
 import com.tianji.api.dto.course.CourseFullInfoDTO;
 import com.tianji.api.dto.leanring.LearningLessonDTO;
 import com.tianji.api.dto.leanring.LearningRecordDTO;
+import com.tianji.common.autoconfigure.mq.RabbitMqHelper;
+import com.tianji.common.constants.MqConstants;
 import com.tianji.common.exceptions.BizIllegalException;
 import com.tianji.common.utils.BeanUtils;
 import com.tianji.common.utils.UserContext;
@@ -38,6 +40,7 @@ public class LearningRecordServiceImpl extends ServiceImpl<LearningRecordMapper,
     private final ILearningLessonService lessonService;
     private final CourseClient courseClient;
     private final LearningRecordDelayTaskHandler taskHandler;
+    private final RabbitMqHelper mqHelper;
 
     @Override
     public LearningLessonDTO queryLearningRecordByCourse(Long courseId) {
@@ -161,6 +164,8 @@ public class LearningRecordServiceImpl extends ServiceImpl<LearningRecordMapper,
                 taskHandler.cleanRecordCache(recordDTO.getLessonId(), recordDTO.getSectionId());
                 // 更新课表已学习小节数
                 updateLessonLearnedSections(recordDTO);
+                // 发送添加积分记录消息
+                mqHelper.send(MqConstants.Exchange.LEARNING_EXCHANGE, MqConstants.Key.LEARN_SECTION, userId);
             }else{
                 // 添加延迟任务
                 LearningRecord record = new LearningRecord();
