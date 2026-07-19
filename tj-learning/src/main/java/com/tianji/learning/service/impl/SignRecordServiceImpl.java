@@ -39,7 +39,7 @@ public class SignRecordServiceImpl implements ISignRecordService {
         Long userId = UserContext.getUser();
         // 1.2.获取key
         LocalDate now = LocalDate.now();
-        String key = RedisConstants.sign_record_key_prefix + userId + now.format(DateUtils.SIGN_DATE_SUFFIX_FORMATTER);
+        String key = RedisConstants.SIGN_RECORD_KEY_PREFIX + userId + now.format(DateUtils.SIGN_DATE_SUFFIX_FORMATTER);
         // 1.3.完成签到
         Boolean exists = redisTemplate.opsForValue().setBit(key, now.getDayOfMonth()-1, true);
         if(BooleanUtils.isTrue(exists)){
@@ -79,7 +79,7 @@ public class SignRecordServiceImpl implements ISignRecordService {
         LocalDate monthEnd = DateUtils.getMonthEnd(now);
         int dayOfMonth = monthEnd.getDayOfMonth();
         // 3.获取当月签到数据
-        String key = RedisConstants.sign_record_key_prefix + userId + now.format(DateUtils.SIGN_DATE_SUFFIX_FORMATTER);
+        String key = RedisConstants.SIGN_RECORD_KEY_PREFIX + userId + now.format(DateUtils.SIGN_DATE_SUFFIX_FORMATTER);
         List<Long> list = redisTemplate.opsForValue().bitField(key, BitFieldSubCommands.create()
                 .get(BitFieldSubCommands.BitFieldType.unsigned(dayOfMonth)).valueAt(0));
         if(CollUtils.isEmpty(list)){

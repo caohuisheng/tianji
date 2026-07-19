@@ -1,8 +1,11 @@
 package com.tianji.learning.controller;
 
 
+import com.tianji.learning.domain.query.PointsBoardQuery;
 import com.tianji.learning.domain.vo.PointsBoardSeasonVO;
+import com.tianji.learning.domain.vo.PointsBoardVO;
 import com.tianji.learning.service.IPointsBoardSeasonService;
+import com.tianji.learning.service.IPointsBoardService;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
 import lombok.RequiredArgsConstructor;
@@ -27,11 +30,18 @@ import java.util.List;
 public class PointsBoardController {
 
     private final IPointsBoardSeasonService seasonService;
+    private final IPointsBoardService pointsBoardService;
 
     @GetMapping("/seasons/list")
     @ApiOperation("查询积分榜赛季列表")
     public List<PointsBoardSeasonVO> queryPointsBoardSeason() {
         return seasonService.queryPointsBoardSeason();
+    }
+
+    @GetMapping
+    @ApiOperation("查询积分榜")
+    public PointsBoardVO queryPointsBoardBySeason(PointsBoardQuery query) {
+        return pointsBoardService.queryPointsBoardBySeason(query);
     }
 
 }

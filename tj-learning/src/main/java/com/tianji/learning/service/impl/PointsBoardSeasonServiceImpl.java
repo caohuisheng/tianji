@@ -8,6 +8,7 @@ import com.tianji.learning.mapper.PointsBoardSeasonMapper;
 import com.tianji.learning.service.IPointsBoardSeasonService;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDate;
 import java.util.List;
 
 /**
@@ -27,4 +28,12 @@ public class PointsBoardSeasonServiceImpl extends ServiceImpl<PointsBoardSeasonM
         return BeanUtils.copyList(list, PointsBoardSeasonVO.class);
     }
 
+    @Override
+    public Integer querySeasonByDate(LocalDate date) {
+        PointsBoardSeason season = lambdaQuery()
+                .le(PointsBoardSeason::getBeginTime, date)
+                .ge(PointsBoardSeason::getEndTime, date)
+                .one();
+        return season == null ? null : season.getId();
+    }
 }
