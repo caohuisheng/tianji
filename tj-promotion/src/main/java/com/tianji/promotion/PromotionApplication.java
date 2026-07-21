@@ -1,4 +1,4 @@
-package com.tianji.learning;
+package com.tianji.promotion;
 
 import lombok.extern.slf4j.Slf4j;
 import org.mybatis.spring.annotation.MapperScan;
@@ -6,16 +6,15 @@ import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.boot.builder.SpringApplicationBuilder;
 import org.springframework.core.env.Environment;
-import org.springframework.scheduling.annotation.EnableScheduling;
 
 import java.net.InetAddress;
 import java.net.UnknownHostException;
 
-@SpringBootApplication
-@EnableScheduling
-@MapperScan("com.tianji.promotion.mapper")
 @Slf4j
+@SpringBootApplication
+@MapperScan("com.tianji.promotion.mapper")
 public class PromotionApplication {
+
     public static void main(String[] args) throws UnknownHostException {
         SpringApplication app = new SpringApplicationBuilder(PromotionApplication.class).build(args);
         Environment env = app.run(args).getEnvironment();
@@ -37,4 +36,5 @@ public class PromotionApplication {
                 env.getProperty("server.port"),
                 env.getActiveProfiles());
     }
+
 }

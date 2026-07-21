@@ -32,7 +32,9 @@ public class MybatisConfig {
             @Autowired(required = false) DynamicTableNameInnerInterceptor tableNameInnerInterceptor) {
         MybatisPlusInterceptor interceptor = new MybatisPlusInterceptor();
         // 表名插件
-        interceptor.addInnerInterceptor(tableNameInnerInterceptor);
+        if (tableNameInnerInterceptor != null) {
+            interceptor.addInnerInterceptor(tableNameInnerInterceptor);
+        }
         // 分页插件
         PaginationInnerInterceptor paginationInnerInterceptor = new PaginationInnerInterceptor(DbType.MYSQL);
         paginationInnerInterceptor.setMaxLimit(200L);
