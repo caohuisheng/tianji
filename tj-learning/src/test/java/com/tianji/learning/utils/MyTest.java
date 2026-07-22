@@ -5,6 +5,10 @@ import com.github.benmanes.caffeine.cache.Caffeine;
 import org.junit.jupiter.api.Test;
 
 import java.time.Duration;
+import java.util.HashSet;
+import java.util.Hashtable;
+import java.util.Set;
+import java.util.TreeSet;
 
 /**
  * @author caohuisheng
@@ -31,5 +35,36 @@ public class MyTest {
         }
         System.out.println("name:"+cache.getIfPresent("name"));
         System.out.println("age:"+cache.getIfPresent("age"));
+    }
+
+    void testTreeSet(){
+        Set<Integer> set = new TreeSet<>((a, b) -> {
+            return Integer.compare(b,a);
+        });
+        set.add(10);
+        set.add(50);
+        set.add(20);
+        set.add(40);
+        set.add(30);
+        for (Integer num : set) {
+            System.out.println(num);
+        }
+    }
+
+    void testHashTable(){
+        Hashtable<String, String> table = new Hashtable<>();
+        table.put(null, "aaa");
+        table.put("aaa", null);
+    }
+
+    void testHashSet(){
+        Set<Integer> set = new HashSet<>();
+        System.out.println(set.add(null));
+        System.out.println(set.add(null));
+        System.out.println(set.contains(null));
+    }
+
+    public static void main(String[] args) {
+        new MyTest().testHashSet();
     }
 }

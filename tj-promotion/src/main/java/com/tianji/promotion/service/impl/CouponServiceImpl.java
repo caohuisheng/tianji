@@ -1,24 +1,35 @@
 package com.tianji.promotion.service.impl;
 
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.tianji.api.cache.CategoryCache;
+import com.tianji.api.dto.course.CategoryBasicDTO;
 import com.tianji.common.domain.dto.PageDTO;
 import com.tianji.common.exceptions.BadRequestException;
+import com.tianji.common.exceptions.BizIllegalException;
 import com.tianji.common.utils.BeanUtils;
 import com.tianji.common.utils.CollUtils;
 import com.tianji.common.utils.StringUtils;
 import com.tianji.promotion.domain.dto.CouponFormDTO;
+import com.tianji.promotion.domain.dto.CouponIssueFormDTO;
 import com.tianji.promotion.domain.po.Coupon;
 import com.tianji.promotion.domain.po.CouponScope;
 import com.tianji.promotion.domain.query.CouponQuery;
+import com.tianji.promotion.domain.vo.CouponDetailVO;
 import com.tianji.promotion.domain.vo.CouponPageVO;
+import com.tianji.promotion.domain.vo.CouponScopeVO;
+import com.tianji.promotion.enums.CouponStatus;
+import com.tianji.promotion.enums.ObtainType;
 import com.tianji.promotion.mapper.CouponMapper;
 import com.tianji.promotion.service.ICouponScopeService;
 import com.tianji.promotion.service.ICouponService;
+import com.tianji.promotion.service.IExchangeCodeService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -35,6 +46,8 @@ import java.util.stream.Collectors;
 public class CouponServiceImpl extends ServiceImpl<CouponMapper, Coupon> implements ICouponService {
 
     private final ICouponScopeService couponScopeService;
+    private final IExchangeCodeService exchangeCodeService;
+    private final CategoryCache categoryCache;
 
     @Override
     @Transactional
@@ -70,6 +83,117 @@ public class CouponServiceImpl extends ServiceImpl<CouponMapper, Coupon> impleme
         // 2.封装返回
         List<CouponPageVO> voList = BeanUtils.copyList(records, CouponPageVO.class);
         return PageDTO.of(page, voList);
+    }
+
+    @Override
+    public void beginIssue(CouponIssueFormDTO dto) {
+        // 1.查询优惠券
+        Coupon coupon = getById(dto.getId());
+        if (coupon == null) {
+            throw new BadRequestException("优惠券不存在！");
+        }
+        // 2.判断当前状态是否为待发放或暂停
+        if (coupon.getStatus() != CouponStatus.DRAFT && coupon.getStatus() != CouponStatus.PAUSE) {
+            throw new BizIllegalException("优惠券状态错误！");
+        }
+        // 3.判断是否为立即发放
+        LocalDateTime now = LocalDateTime.now();
+        boolean isBegin = dto.getIssueBeginTime() == null || !dto.getIssueBeginTime().isAfter(now);
+        // 4.更新优惠券
+        Coupon couponUpdate = BeanUtils.copyBean(dto, Coupon.class);
+        if (isBegin) {
+            couponUpdate.setStatus(CouponStatus.ISSUING);
+            couponUpdate.setIssueBeginTime(now);
+        } else {
+            couponUpdate.setStatus(CouponStatus.UN_ISSUE);
+        }
+        this.updateById(couponUpdate);
+        // 4.生成兑换码
+        // 判断优惠券获取方式是否为兑换码 状态是否为待发放
+        if (coupon.getObtainWay() == ObtainType.ISSUE && coupon.getStatus() == CouponStatus.DRAFT) {
+            coupon.setIssueEndTime(couponUpdate.getIssueEndTime());
+            exchangeCodeService.asyncGenerateCode(coupon);
+        }
+    }
+
+    @Override
+    @Transactional
+    public void deleteCoupon(Long id) {
+        // 1.查询优惠券
+        Coupon coupon = getById(id);
+        if (coupon == null) {
+            throw new BadRequestException("优惠券不存在！");
+        }
+        // 2.判断状态是否为待发放
+        if (coupon.getStatus() != CouponStatus.DRAFT){
+            throw new BizIllegalException("优惠券状态错误！");
+        }
+        // 3.删除优惠券
+        removeById(id);
+        // 4.删除对应的作用范围数据
+        couponScopeService.remove(new LambdaQueryWrapper<CouponScope>()
+                .eq(CouponScope::getCouponId, id));
+    }
+
+    @Override
+    public CouponDetailVO queryCouponById(Long id) {
+        // 1.根据id查询优惠券
+        Coupon coupon = getById(id);
+        if (coupon == null) {
+            throw new BadRequestException("优惠券不存在！");
+        }
+        // 2.查询对应的使用范围信息
+        List<CouponScope> scopeList = couponScopeService.lambdaQuery()
+                .eq(CouponScope::getCouponId, id)
+                .list();
+        List<Long> categoryIds = scopeList.stream().map(CouponScope::getBizId).collect(Collectors.toList());
+        List<CategoryBasicDTO> dtos = categoryCache.queryCategoryByIds(categoryIds);
+        List<CouponScopeVO> scopes = BeanUtils.copyList(dtos, CouponScopeVO.class);
+        // 3.封装数据
+        CouponDetailVO res = BeanUtils.copyBean(coupon, CouponDetailVO.class);
+        res.setScopes(scopes);
+        return res;
+    }
+
+    @Override
+    @Transactional
+    public void updateCouponById(CouponFormDTO dto) {
+        // 1.根据id查询优惠券
+        Coupon coupon = getById(dto.getId());
+        if (coupon == null) {
+            throw new BadRequestException("优惠券不存在！");
+        }
+        // 2.判断状态是否为待发放
+        if (coupon.getStatus() != CouponStatus.DRAFT){
+            throw new BizIllegalException("优惠券状态错误！");
+        }
+        // 3.修改优惠券
+        Coupon c = BeanUtils.copyBean(dto, Coupon.class);
+        updateById(c);
+        // 4.修改对应的作用范围
+        // 删除原来的作用范围
+        couponScopeService.remove(new LambdaQueryWrapper<CouponScope>().eq(CouponScope::getCouponId, dto.getId()));
+        // 保存修改后的作用范围
+        List<CouponScope> list = dto.getScopes().stream().map(bizId ->
+                new CouponScope().setCouponId(coupon.getId()).setBizId(bizId).setType(1)).collect(Collectors.toList());
+        couponScopeService.saveBatch(list);
+    }
+
+    @Override
+    public void pauseIssueCoupon(Long id) {
+        // 1.查询优惠券
+        Coupon coupon = getById(id);
+        if (coupon == null) {
+            throw new BadRequestException("优惠券不存在！");
+        }
+        // 2.判断优惠券状态是否为发放中
+        if (coupon.getStatus() != CouponStatus.ISSUING){
+            throw new BizIllegalException("优惠券状态错误！");
+        }
+        // 3.更新优惠券状态为暂停
+        Coupon c = new Coupon();
+        c.setId(id).setStatus(CouponStatus.PAUSE);
+        updateById(c);
     }
 
 }
