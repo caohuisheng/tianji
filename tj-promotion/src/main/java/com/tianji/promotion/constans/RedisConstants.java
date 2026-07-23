@@ -8,6 +8,7 @@ package com.tianji.promotion.constans;
 public interface RedisConstants {
 
     String COUPON_CODE_SERIAL_KEY = "coupon:code:serial";
+    String COUPON_CODE_MAP_KEY = "coupon:code:map";
     String COUPON_CODE_RAGNE_KEY = "coupon:code:range";
 
 }

@@ -80,4 +80,10 @@ public class ExchangeCodeServiceImpl extends ServiceImpl<ExchangeCodeMapper, Exc
         return PageDTO.of(page, voList);
     }
 
+    @Override
+    public boolean updateExchangeMark(long serialNum, boolean flag) {
+        Boolean res = redisTemplate.opsForValue().setBit(RedisConstants.COUPON_CODE_MAP_KEY, serialNum - 1, flag);
+        return res != null && res;
+    }
+
 }

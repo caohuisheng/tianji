@@ -15,22 +15,28 @@ import com.tianji.promotion.domain.dto.CouponFormDTO;
 import com.tianji.promotion.domain.dto.CouponIssueFormDTO;
 import com.tianji.promotion.domain.po.Coupon;
 import com.tianji.promotion.domain.po.CouponScope;
+import com.tianji.promotion.domain.po.UserCoupon;
 import com.tianji.promotion.domain.query.CouponQuery;
 import com.tianji.promotion.domain.vo.CouponDetailVO;
 import com.tianji.promotion.domain.vo.CouponPageVO;
 import com.tianji.promotion.domain.vo.CouponScopeVO;
+import com.tianji.promotion.domain.vo.CouponVO;
 import com.tianji.promotion.enums.CouponStatus;
 import com.tianji.promotion.enums.ObtainType;
+import com.tianji.promotion.enums.UserCouponStatus;
 import com.tianji.promotion.mapper.CouponMapper;
 import com.tianji.promotion.service.ICouponScopeService;
 import com.tianji.promotion.service.ICouponService;
 import com.tianji.promotion.service.IExchangeCodeService;
+import com.tianji.promotion.service.IUserCouponService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 /**
@@ -48,6 +54,7 @@ public class CouponServiceImpl extends ServiceImpl<CouponMapper, Coupon> impleme
     private final ICouponScopeService couponScopeService;
     private final IExchangeCodeService exchangeCodeService;
     private final CategoryCache categoryCache;
+    private final IUserCouponService userCouponService;
 
     @Override
     @Transactional
@@ -194,6 +201,40 @@ public class CouponServiceImpl extends ServiceImpl<CouponMapper, Coupon> impleme
         Coupon c = new Coupon();
         c.setId(id).setStatus(CouponStatus.PAUSE);
         updateById(c);
+    }
+
+    @Override
+    public List<CouponVO> queryIssuingCoupon() {
+        // 1.查询发放中、手动领取的优惠券列表
+        List<Coupon> coupons = lambdaQuery()
+                .eq(Coupon::getStatus, CouponStatus.ISSUING)
+                .eq(Coupon::getObtainWay, ObtainType.PUBLIC)
+                .list();
+        if (CollUtils.isEmpty(coupons)) {
+            return CollUtils.emptyList();
+        }
+        // 2.查询用户已经领取的优惠券信息
+        List<Long> couponIds = coupons.stream().map(Coupon::getId).collect(Collectors.toList());
+        // 2.1.查询用户已经领取的优惠券列表
+        List<UserCoupon> userCoupons = userCouponService.lambdaQuery()
+                .in(UserCoupon::getCouponId, couponIds)
+                .list();
+        // 2.2.统计用户已经领取的优惠券数量
+        Map<Long, Long> issuedMap = userCoupons.stream().collect(Collectors.groupingBy(UserCoupon::getCouponId, Collectors.counting()));
+        // 2.3.统计用户已经领取且未使用的优惠券数量
+        Map<Long, Long> unusedMap = userCoupons.stream().filter(e -> e.getStatus() == UserCouponStatus.UNUSED)
+                .collect(Collectors.groupingBy(UserCoupon::getCouponId, Collectors.counting()));
+        // 3.封装数据返回
+        List<CouponVO> res = new ArrayList<>(coupons.size());
+        for (Coupon coupon : coupons) {
+            CouponVO vo = BeanUtils.copyBean(coupon, CouponVO.class);
+            res.add(vo);
+            // 是否可以领取：已发行数量<总数量 && 用户已领取数量<用户限领数量
+            vo.setAvailable(coupon.getIssueNum() < coupon.getTotalNum() && issuedMap.getOrDefault(coupon.getId(), 0L) < coupon.getUserLimit());
+            // 是否可以使用：用户未使用的数量>0
+            vo.setReceived(unusedMap.getOrDefault(coupon.getId(), 0L) > 0);
+        }
+        return res;
     }
 
 }

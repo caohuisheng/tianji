@@ -2,6 +2,7 @@ package com.tianji.promotion.mapper;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.tianji.promotion.domain.po.Coupon;
+import org.apache.ibatis.annotations.Update;
 
 /**
  * <p>
@@ -12,5 +13,8 @@ import com.tianji.promotion.domain.po.Coupon;
  * @since 2026-07-22
  */
 public interface CouponMapper extends BaseMapper<Coupon> {
+
+    @Update("update coupon set issue_num = issue_num + 1 where id = #{couponId} and issue_num < total_num")
+    int incrIssueNum(Long couponId);
 
 }

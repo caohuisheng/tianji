@@ -21,4 +21,6 @@ public interface IExchangeCodeService extends IService<ExchangeCode> {
 
     PageDTO<ExchangeCodePageVO> queryExchangeCodeByPage(CodeQuery query);
 
+    boolean updateExchangeMark(long serialNum, boolean flag);
+
 }
