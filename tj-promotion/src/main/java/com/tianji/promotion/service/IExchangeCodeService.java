@@ -23,4 +23,6 @@ public interface IExchangeCodeService extends IService<ExchangeCode> {
 
     boolean updateExchangeMark(long serialNum, boolean flag);
 
+    Long getExchangeTargetId(long serialNum);
+
 }

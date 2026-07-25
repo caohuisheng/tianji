@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.tianji.common.domain.dto.PageDTO;
 import com.tianji.common.utils.BeanUtils;
+import com.tianji.common.utils.CollUtils;
 import com.tianji.promotion.constans.RedisConstants;
 import com.tianji.promotion.domain.po.Coupon;
 import com.tianji.promotion.domain.po.ExchangeCode;
@@ -19,6 +20,7 @@ import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 
 /**
  * <p>
@@ -84,6 +86,14 @@ public class ExchangeCodeServiceImpl extends ServiceImpl<ExchangeCodeMapper, Exc
     public boolean updateExchangeMark(long serialNum, boolean flag) {
         Boolean res = redisTemplate.opsForValue().setBit(RedisConstants.COUPON_CODE_MAP_KEY, serialNum - 1, flag);
         return res != null && res;
+    }
+
+    @Override
+    public Long getExchangeTargetId(long serialNum) {
+        // 获取比当前序列号大的第一个优惠券id
+        String key = RedisConstants.COUPON_CODE_RAGNE_KEY;
+        Set<String> results = redisTemplate.opsForZSet().rangeByScore(key, serialNum, serialNum + 5000, 0, 1);
+        return CollUtils.isEmpty(results) ? null : Long.valueOf(results.iterator().next());
     }
 
 }

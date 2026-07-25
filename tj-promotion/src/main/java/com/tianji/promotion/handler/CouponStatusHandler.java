@@ -19,7 +19,7 @@ import java.util.stream.Collectors;
  */
 @Component
 @RequiredArgsConstructor
-public class CouponHandler {
+public class CouponStatusHandler {
 
     private final ICouponService couponService;
 

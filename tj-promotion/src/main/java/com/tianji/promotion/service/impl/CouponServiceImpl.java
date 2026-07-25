@@ -10,7 +10,9 @@ import com.tianji.common.exceptions.BadRequestException;
 import com.tianji.common.exceptions.BizIllegalException;
 import com.tianji.common.utils.BeanUtils;
 import com.tianji.common.utils.CollUtils;
+import com.tianji.common.utils.DateUtils;
 import com.tianji.common.utils.StringUtils;
+import com.tianji.promotion.constans.RedisConstants;
 import com.tianji.promotion.domain.dto.CouponFormDTO;
 import com.tianji.promotion.domain.dto.CouponIssueFormDTO;
 import com.tianji.promotion.domain.po.Coupon;
@@ -30,11 +32,13 @@ import com.tianji.promotion.service.ICouponService;
 import com.tianji.promotion.service.IExchangeCodeService;
 import com.tianji.promotion.service.IUserCouponService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -55,6 +59,7 @@ public class CouponServiceImpl extends ServiceImpl<CouponMapper, Coupon> impleme
     private final IExchangeCodeService exchangeCodeService;
     private final CategoryCache categoryCache;
     private final IUserCouponService userCouponService;
+    private final StringRedisTemplate redisTemplate;
 
     @Override
     @Transactional
@@ -121,6 +126,22 @@ public class CouponServiceImpl extends ServiceImpl<CouponMapper, Coupon> impleme
             coupon.setIssueEndTime(couponUpdate.getIssueEndTime());
             exchangeCodeService.asyncGenerateCode(coupon);
         }
+        // 5.缓存优惠券数据
+        if(isBegin){
+            coupon.setIssueBeginTime(couponUpdate.getIssueBeginTime());
+            coupon.setIssueEndTime(couponUpdate.getIssueEndTime());
+            cacheCouponInfo(coupon);
+        }
+    }
+
+    private void cacheCouponInfo(Coupon coupon) {
+        Map<String, String> map = new HashMap<>();
+        map.put("totalNum", String.valueOf(coupon.getTotalNum()));
+        map.put("userLimit", String.valueOf(coupon.getUserLimit()));
+        map.put("issueBeginTime", String.valueOf(DateUtils.toEpochMilli(coupon.getIssueBeginTime())));
+        map.put("issueEndTime", String.valueOf(DateUtils.toEpochMilli(coupon.getIssueEndTime())));
+        String key = RedisConstants.COUPON_CACHE_KEY_PREFIX + coupon.getId();
+        redisTemplate.opsForHash().putAll(key, map);
     }
 
     @Override
@@ -201,6 +222,8 @@ public class CouponServiceImpl extends ServiceImpl<CouponMapper, Coupon> impleme
         Coupon c = new Coupon();
         c.setId(id).setStatus(CouponStatus.PAUSE);
         updateById(c);
+        // 4.删除优惠券缓存
+        redisTemplate.delete(RedisConstants.COUPON_CACHE_KEY_PREFIX + id);
     }
 
     @Override
