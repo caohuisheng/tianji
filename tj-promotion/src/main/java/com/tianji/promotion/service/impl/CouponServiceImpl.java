@@ -30,7 +30,7 @@ import com.tianji.promotion.mapper.CouponMapper;
 import com.tianji.promotion.service.ICouponScopeService;
 import com.tianji.promotion.service.ICouponService;
 import com.tianji.promotion.service.IExchangeCodeService;
-import com.tianji.promotion.service.IUserCouponService;
+import com.tianji.promotion.service.IUserCouponServiceRedis;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
@@ -58,7 +58,7 @@ public class CouponServiceImpl extends ServiceImpl<CouponMapper, Coupon> impleme
     private final ICouponScopeService couponScopeService;
     private final IExchangeCodeService exchangeCodeService;
     private final CategoryCache categoryCache;
-    private final IUserCouponService userCouponService;
+    private final IUserCouponServiceRedis userCouponService;
     private final StringRedisTemplate redisTemplate;
 
     @Override

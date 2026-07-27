@@ -27,4 +27,16 @@ public class PromotionConfig {
         return executor;
     }
 
+    @Bean
+    public Executor discountSolutionExecutor(){
+        ThreadPoolTaskExecutor executor = new ThreadPoolTaskExecutor();
+        executor.setCorePoolSize(16); //核心线程数
+        executor.setMaxPoolSize(16); //最大线程数
+        executor.setQueueCapacity(1000); //队列大小
+        executor.setThreadNamePrefix("discount-solution-calculator-"); //线程名称前缀
+        executor.setRejectedExecutionHandler(new ThreadPoolExecutor.AbortPolicy()); //拒绝策略
+        executor.initialize();
+        return executor;
+    }
+
 }

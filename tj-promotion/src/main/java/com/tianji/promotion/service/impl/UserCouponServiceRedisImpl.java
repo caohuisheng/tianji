@@ -20,10 +20,12 @@ import com.tianji.promotion.domain.po.UserCoupon;
 import com.tianji.promotion.domain.query.UserCouponQuery;
 import com.tianji.promotion.domain.vo.CouponVO;
 import com.tianji.promotion.enums.ExchangeCodeStatus;
+import com.tianji.promotion.enums.UserCouponStatus;
 import com.tianji.promotion.mapper.CouponMapper;
 import com.tianji.promotion.mapper.UserCouponMapper;
 import com.tianji.promotion.service.IExchangeCodeService;
 import com.tianji.promotion.service.IUserCouponServiceRedis;
+import com.tianji.promotion.strategy.discount.DiscountStrategy;
 import com.tianji.promotion.utils.CodeUtil;
 import lombok.RequiredArgsConstructor;
 import org.springframework.core.io.ClassPathResource;
@@ -73,8 +75,8 @@ public class UserCouponServiceRedisImpl extends ServiceImpl<UserCouponMapper, Us
         Long result = redisTemplate.execute(RECEIVE_COUPON_SCRIPT, List.of(key1, key2), userId.toString());
         int r = NumberUtils.null2Zero(result).intValue();
         // 2.判断是否成功
-        if(r != 0){
-            throw new BizIllegalException(PromotionConstants.RECEIVE_COUPON_MESSAGE[r-1]);
+        if (r != 0) {
+            throw new BizIllegalException(PromotionConstants.RECEIVE_COUPON_MESSAGE[r - 1]);
         }
         // 4.发送mq消息
         UserCouponDTO dto = new UserCouponDTO();
@@ -111,10 +113,10 @@ public class UserCouponServiceRedisImpl extends ServiceImpl<UserCouponMapper, Us
         mqHelper.send(MqConstants.Exchange.PROMOTION_EXCHANGE, MqConstants.Key.COUPON_RECEIVE_KEY, dto);*/
     }
 
-    private Coupon queryCouponByCache(Long couponId){
+    private Coupon queryCouponByCache(Long couponId) {
         String key = RedisConstants.COUPON_CACHE_KEY_PREFIX + couponId;
         Map<Object, Object> map = redisTemplate.opsForHash().entries(key);
-        if(map.isEmpty()){
+        if (map.isEmpty()) {
             return null;
         }
         return BeanUtils.mapToBean(map, Coupon.class, false, CopyOptions.create());
@@ -132,8 +134,8 @@ public class UserCouponServiceRedisImpl extends ServiceImpl<UserCouponMapper, Us
                 String.valueOf(serialNum), String.valueOf(serialNum + 5000), userId.toString());
         long r = NumberUtils.parseLong(result);
         // 3.判断执行结果
-        if(r <= 5){
-            throw new BizIllegalException(PromotionConstants.EXCHANGE_COUPON_MESSAGE[(int) r-1]);
+        if (r <= 5) {
+            throw new BizIllegalException(PromotionConstants.EXCHANGE_COUPON_MESSAGE[(int) r - 1]);
         }
         // 4.发送mq消息
         UserCouponDTO dto = new UserCouponDTO();
@@ -225,6 +227,73 @@ public class UserCouponServiceRedisImpl extends ServiceImpl<UserCouponMapper, Us
         // 3.封装数据返回
         List<CouponVO> voList = BeanUtils.copyList(coupons, CouponVO.class);
         return PageDTO.of(page, voList);
+    }
+
+    @Override
+    @Transactional
+    public void writeOffCoupon(List<Long> userCouponIds) {
+        // 1.查询用户券
+        List<UserCoupon> userCoupons = listByIds(userCouponIds);
+        // 2.过滤过期的券
+        List<UserCoupon> list = userCoupons.stream()
+                .filter(uc -> {
+                    if (uc == null) {
+                        return false;
+                    }
+                    if (uc.getStatus() != UserCouponStatus.UNUSED) {
+                        return false;
+                    }
+                    LocalDateTime now = LocalDateTime.now();
+                    return !now.isBefore(uc.getTermBeginTime()) && !now.isAfter(uc.getTermEndTime());
+                })
+                .map(uc -> new UserCoupon().setId(uc.getId()).setStatus(UserCouponStatus.USED))
+                .collect(Collectors.toList());
+        // 3.核销，修改用户券的状态
+        this.updateBatchById(list);
+        // 4.修改优惠券的已使用数量
+        List<Long> couponIds = userCoupons.stream()
+                .map(UserCoupon::getCouponId)
+                .collect(Collectors.toList());
+        int r = couponMapper.incrUsedNum(couponIds, 1);
+        if(r <= 0){
+            throw new BizIllegalException("更新优惠券使用数量失败！");
+        }
+    }
+
+    @Override
+    @Transactional
+    public void refundCoupon(List<Long> userCouponIds) {
+        // 1.查询用户券
+        List<UserCoupon> userCoupons = listByIds(userCouponIds);
+        // 2.过滤无效券
+        List<UserCoupon> list = userCoupons.stream()
+                .filter(uc -> uc != null && uc.getStatus() == UserCouponStatus.USED)
+                .map(uc -> {
+                    UserCoupon userCoupon = new UserCoupon();
+                    userCoupon.setId(uc.getId());
+                    UserCouponStatus status = LocalDateTime.now().isAfter(uc.getTermEndTime()) ? UserCouponStatus.EXPIRED : UserCouponStatus.UNUSED;
+                    userCoupon.setStatus(status);
+                    return userCoupon;
+                })
+                .collect(Collectors.toList());
+        // 3.更新用户券状态
+        this.updateBatchById(list);
+        // 4.修改优惠券的已使用数量
+        List<Long> couponIds = userCoupons.stream().map(UserCoupon::getCouponId).collect(Collectors.toList());
+        int r = couponMapper.incrUsedNum(couponIds, -1);
+        if(r <= 0){
+            throw new BizIllegalException("更新优惠券使用数量失败！");
+        }
+    }
+
+    @Override
+    public List<String> queryDiscountRules(List<Long> userCouponIds) {
+        // 1.查询优惠券
+        List<Coupon> coupons = getBaseMapper().queryCouponByUserCouponIds(userCouponIds, UserCouponStatus.USED);
+        // 2.封装结果
+        return coupons.stream()
+                .map(c -> DiscountStrategy.getDiscount(c.getDiscountType()).getRule(c))
+                .collect(Collectors.toList());
     }
 
     private void saveUserCoupon(Coupon coupon, Long userId) {
