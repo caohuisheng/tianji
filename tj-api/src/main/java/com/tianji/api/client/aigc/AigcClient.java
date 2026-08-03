@@ -1,5 +1,6 @@
 package com.tianji.api.client.aigc;
 
+import com.tianji.api.client.aigc.fallback.AigcClientFallback;
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
