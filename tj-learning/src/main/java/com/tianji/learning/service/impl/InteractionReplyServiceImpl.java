@@ -49,6 +49,9 @@ public class InteractionReplyServiceImpl extends ServiceImpl<InteractionReplyMap
     public void saveReply(ReplyDTO replyDTO) {
         // 1.获取当前用户
         Long userId = UserContext.getUser();
+        if (replyDTO.getUserId() != null) {
+            userId = replyDTO.getUserId();
+        }
         // 2.保存回复或评论
         InteractionReply reply = BeanUtils.copyBean(replyDTO, InteractionReply.class);
         reply.setUserId(userId);

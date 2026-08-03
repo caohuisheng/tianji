@@ -2,11 +2,13 @@ package com.tianji.learning.domain.dto;
 
 import io.swagger.annotations.ApiModel;
 import io.swagger.annotations.ApiModelProperty;
+import lombok.Builder;
 import lombok.Data;
 
 import javax.validation.constraints.NotNull;
 
 @Data
+@Builder
 @ApiModel(description = "互动回答信息")
 public class ReplyDTO {
     @ApiModelProperty("回答内容")
@@ -31,4 +33,6 @@ public class ReplyDTO {
 
     @ApiModelProperty("标记是否是学生提交的回答，默认true")
     private Boolean isStudent = true;
+
+    private Long userId;
 }

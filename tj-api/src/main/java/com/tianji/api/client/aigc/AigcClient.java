@@ -1,0 +1,22 @@
+package com.tianji.api.client.aigc;
+
+import org.springframework.cloud.openfeign.FeignClient;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+
+/**
+ * <p>
+ * AigcClient
+ * </p>
+ *
+ * @author caohuisheng
+ * @since 2026/8/3
+ */
+@FeignClient(value = "aigc-service", contextId = "aigc", fallbackFactory = AigcClientFallback.class)
+public interface AigcClient {
+
+    @PostMapping("/chat/text")
+    String chatText(@RequestBody String question);
+
+}
+
