@@ -3,8 +3,10 @@ package com.tianji.learning.controller;
 
 import com.tianji.common.domain.dto.PageDTO;
 import com.tianji.learning.domain.dto.QuestionFormDTO;
+import com.tianji.learning.domain.po.InteractionQuestion;
 import com.tianji.learning.domain.query.QuestionPageQuery;
 import com.tianji.learning.domain.vo.QuestionVO;
+import com.tianji.learning.service.AIService;
 import com.tianji.learning.service.IInteractionQuestionService;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
@@ -29,11 +31,13 @@ import javax.validation.Valid;
 public class InteractionQuestionController {
 
     private final IInteractionQuestionService questionService;
+    private final AIService aiService;
 
     @ApiOperation("新增问题")
     @PostMapping
     public void saveQuestion(@RequestBody @Valid QuestionFormDTO questionDTO){
-        questionService.saveQuestion(questionDTO);
+        InteractionQuestion question = questionService.saveQuestion(questionDTO);
+        aiService.autoReply(question);
     }
 
     @ApiOperation("修改问题")

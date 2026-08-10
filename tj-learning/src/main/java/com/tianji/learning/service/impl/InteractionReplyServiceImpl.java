@@ -10,6 +10,7 @@ import com.tianji.common.constants.MqConstants;
 import com.tianji.common.domain.dto.PageDTO;
 import com.tianji.common.exceptions.BadRequestException;
 import com.tianji.common.utils.BeanUtils;
+import com.tianji.common.utils.BooleanUtils;
 import com.tianji.common.utils.CollUtils;
 import com.tianji.common.utils.UserContext;
 import com.tianji.learning.domain.dto.ReplyDTO;
@@ -23,6 +24,7 @@ import com.tianji.learning.service.IInteractionQuestionService;
 import com.tianji.learning.service.IInteractionReplyService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.*;
 import java.util.function.Function;
@@ -46,6 +48,7 @@ public class InteractionReplyServiceImpl extends ServiceImpl<InteractionReplyMap
     private final RabbitMqHelper mqHelper;
 
     @Override
+    @Transactional
     public void saveReply(ReplyDTO replyDTO) {
         // 1.获取当前用户
         Long userId = UserContext.getUser();
@@ -82,7 +85,7 @@ public class InteractionReplyServiceImpl extends ServiceImpl<InteractionReplyMap
                     .update();
         }
         // 3.判断是否是学生提交
-        if (replyDTO.getIsStudent()) {
+        if (BooleanUtils.isTrue(replyDTO.getIsStudent())) {
             // 3.1.是，修改问题状态为未查看
             Long questionId = replyDTO.getQuestionId();
             InteractionQuestion question = questionService.getById(questionId);

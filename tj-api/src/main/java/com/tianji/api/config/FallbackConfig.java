@@ -1,5 +1,6 @@
 package com.tianji.api.config;
 
+import com.tianji.api.client.aigc.fallback.AigcClientFallback;
 import com.tianji.api.client.learning.fallback.LearningClientFallback;
 import com.tianji.api.client.promotion.fallback.PromotionClientFallback;
 import com.tianji.api.client.remark.fallback.RemarkClientFallback;
@@ -33,6 +34,11 @@ public class FallbackConfig {
     @Bean
     public PromotionClientFallback promotionClientFallback(){
         return new PromotionClientFallback();
+    }
+
+    @Bean
+    public AigcClientFallback aigcClientFallback(){
+        return new AigcClientFallback();
     }
 
 }

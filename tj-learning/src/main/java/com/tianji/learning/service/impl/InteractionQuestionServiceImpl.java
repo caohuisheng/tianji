@@ -28,7 +28,6 @@ import com.tianji.learning.domain.vo.QuestionVO;
 import com.tianji.learning.enums.QuestionStatus;
 import com.tianji.learning.mapper.InteractionQuestionMapper;
 import com.tianji.learning.mapper.InteractionReplyMapper;
-import com.tianji.learning.service.AIService;
 import com.tianji.learning.service.IInteractionQuestionService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -56,10 +55,9 @@ public class InteractionQuestionServiceImpl extends ServiceImpl<InteractionQuest
     private final CourseClient courseClient;
     private final SearchClient searchClient;
     private final CatalogueClient catalogueClient;
-    private final AIService aiService;
 
     @Override
-    public void saveQuestion(QuestionFormDTO questionDTO) {
+    public InteractionQuestion saveQuestion(QuestionFormDTO questionDTO) {
         // 1.获取当前用户
         Long userId = UserContext.getUser();
         // 2.创建问题对象
@@ -67,8 +65,7 @@ public class InteractionQuestionServiceImpl extends ServiceImpl<InteractionQuest
         question.setUserId(userId);
         // 3.保存问题
         this.save(question);
-        // 4.自动生成AI回复
-        aiService.autoReply(question);
+        return question;
     }
 
     @Override

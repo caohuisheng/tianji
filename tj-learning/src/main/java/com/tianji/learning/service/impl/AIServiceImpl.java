@@ -19,7 +19,7 @@ import org.springframework.stereotype.Service;
 public class AIServiceImpl implements AIService {
 
     private final AigcClient aigcClient;
-    private final IInteractionReplyService iInteractionReplyService;
+    private final IInteractionReplyService interactionReplyService;
 
     @Value("${tj.ai.user-id:9999}")
     private Long aiUserId;
@@ -60,7 +60,7 @@ public class AIServiceImpl implements AIService {
                 .build();
 
         // 持久化存储生成的回复
-        this.iInteractionReplyService.saveReply(replyDTO);
+        this.interactionReplyService.saveReply(replyDTO);
     }
 
 }
