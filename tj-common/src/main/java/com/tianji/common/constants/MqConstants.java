@@ -39,6 +39,9 @@ public interface MqConstants {
         String COURSE_EXPIRE_KEY = "course.expire";
         String COURSE_DELETE_KEY = "course.delete";
 
+        /*学习有关的RoutingKey*/
+        String LEARNING_RECORD_UPDATE_KEY = "learning.record.update";
+
         /*订单有关的RoutingKey*/
         String ORDER_PAY_KEY = "order.pay";
         String ORDER_REFUND_KEY = "order.refund";

@@ -96,7 +96,7 @@ public class NoteServiceImpl extends ServiceImpl<NoteMapper, Note> implements IN
     public void cancelGatherNote(Long noteId) {
         // 根据被采集笔记的id查询笔记
         Note note = lambdaQuery()
-                .eq(Note::getGatheredNoteId, noteId)
+                .eq(Note::getId, noteId)
                 .eq(Note::getIsGathered, true)
                 .eq(Note::getUserId, UserContext.getUser())
                 .one();
