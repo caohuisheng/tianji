@@ -25,8 +25,12 @@ public class NoteVO {
     private Integer noteMoment;
     @ApiModelProperty("是否是隐私笔记")
     private Boolean isPrivate;
-    @ApiModelProperty("是否是采集的笔记")
+    @ApiModelProperty("被采集笔记的id")
+    private Long gatheredNoteId;
+    @ApiModelProperty("是否是采集他人的笔记，默认false")
     private Boolean isGathered;
+    @ApiModelProperty("是否被当前用户采集")
+    private Boolean gathered;
     @ApiModelProperty("作者id")
     private Long authorId;
     @ApiModelProperty("作者姓名")

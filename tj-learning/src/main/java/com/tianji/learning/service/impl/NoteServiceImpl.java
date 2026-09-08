@@ -96,7 +96,7 @@ public class NoteServiceImpl extends ServiceImpl<NoteMapper, Note> implements IN
     public void cancelGatherNote(Long noteId) {
         // 根据被采集笔记的id查询笔记
         Note note = lambdaQuery()
-                .eq(Note::getId, noteId)
+                .eq(Note::getGatheredNoteId, noteId)
                 .eq(Note::getIsGathered, true)
                 .eq(Note::getUserId, UserContext.getUser())
                 .one();
@@ -159,6 +159,12 @@ public class NoteServiceImpl extends ServiceImpl<NoteMapper, Note> implements IN
             page = lqw.page(query.toMpPage("create_time", false));
         }
         List<Note> records = page.getRecords();
+        // 查找当前用户已经采集的笔记
+        List<Note> gatheredNotes = lambdaQuery()
+                .eq(Note::getUserId, userId)
+                .eq(Note::getIsGathered, true)
+                .list();
+        Set<Long> gatheredNoteIds = gatheredNotes.stream().map(Note::getGatheredNoteId).collect(Collectors.toSet());
         // 查询笔记作者信息
         Set<Long> authorIds = records.stream().map(Note::getAuthorId).collect(Collectors.toSet());
         Map<Long, UserDTO> authorMap = new HashMap<>();
@@ -175,6 +181,7 @@ public class NoteServiceImpl extends ServiceImpl<NoteMapper, Note> implements IN
                 vo.setAuthorName(user.getName());
                 vo.setAuthorIcon(user.getIcon());
             }
+            vo.setGathered(note.getIsGathered() || gatheredNoteIds.contains(note.getId()));
             res.add(vo);
         }
         return PageDTO.of(page, res);
